@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -304,31 +306,39 @@ fun UserCard(user: User, onClick: () -> Unit) {
 
 
 @Composable
-fun UserListScreen() {
-    val repository = UserRepository()
-    val users = repository.getUsers()
+fun UserListScreen(viewModel: UserViewModel = androidx.lifecycle.viewmodel.compose.viewModel()) {
+    // This connects the UI to the ViewModel state
+    val uiState by viewModel.uiState.collectAsState()
 
     var selectedUser by remember { mutableStateOf<User?>(null) }
 
     if (selectedUser != null) {
-        ProfileScreen(user = selectedUser!!) {
-            selectedUser = null
-        }
+        ProfileScreen(user = selectedUser!!) { selectedUser = null }
     } else {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 35.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            item {
-                SectionHeader(text = stringResource(R.string.tarotClubMembers))
-            }
-
-            items(users) { user ->
-                UserCard(user = user) {
-                    selectedUser = user
+        when (uiState) {
+            is UserUiState.Loading -> {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        color = colorResource(R.color.bluish)
+                    )
+                    Text("Summoning members...", modifier = Modifier.padding(top = 8.dp))
                 }
+            }
+            is UserUiState.Success -> {
+                val users = (uiState as UserUiState.Success).users
+                LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 35.dp)) {
+                    item { SectionHeader(text = "Tarot Club (Global API)") }
+                    items(users) { user ->
+                        UserCard(user = user) { selectedUser = user }
+                    }
+                }
+            }
+            is UserUiState.Error -> {
+                Text("Connection failed: ${(uiState as UserUiState.Error).message}")
             }
         }
     }
