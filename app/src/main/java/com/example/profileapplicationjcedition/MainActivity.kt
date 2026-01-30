@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    ProfileScreen()
+                    UserListScreen()
                 }
             }
         }
@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(user: User, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var isFollowed by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -70,7 +70,23 @@ fun ProfileScreen() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
-            ProfileHeaderSection(isFollowed) { isFollowed = !isFollowed }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 40.dp, start = 8.dp)
+            ) {
+                androidx.compose.material3.TextButton(onClick = onBack) {
+                    Text(
+                        text = "< ${stringResource(R.string.backToMembers)}",
+                        color = colorResource(R.color.bluish),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        }
+
+        item {
+            ProfileHeaderSection(user, isFollowed) { isFollowed = !isFollowed }
         }
 
         item {
@@ -146,7 +162,6 @@ fun ProfileScreen() {
                 androidx.compose.material3.TextButton(
                     onClick = {
                         showLogoutDialog = false
-                        // Real logout logic would go here (e.g., clearing preferences)
                         android.widget.Toast.makeText(context, "Logged out!", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 ) {
@@ -165,16 +180,16 @@ fun ProfileScreen() {
 }
 
 @Composable
-fun ProfileHeaderSection(isFollowed: Boolean, onFollowClick: () -> Unit) {
+fun ProfileHeaderSection(user: User, isFollowed: Boolean, onFollowClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 70.dp, bottom = 16.dp),
+            .padding(top = 35.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Profile Picture
         Image(
-            painter = painterResource(id = R.drawable.klein_moretti),
+            painter = painterResource(id = user.imageRes),
             contentDescription = stringResource(id = R.string.profilePicture),
             modifier = Modifier
                 .size(120.dp)
@@ -186,14 +201,14 @@ fun ProfileHeaderSection(isFollowed: Boolean, onFollowClick: () -> Unit) {
 
         // Name
         Text(
-            text = stringResource(id = R.string.profileName),
+            text = user.name,
             style = MaterialTheme.typography.headlineMedium,
             color = Color.Black
         )
 
         // Bio
         Text(
-            text = stringResource(id = R.string.profileBio),
+            text = user.bio,
             style = MaterialTheme.typography.bodyMedium,
             color = Color.Gray
         )
@@ -261,11 +276,72 @@ fun SectionHeader(text: String) {
     )
 }
 
+@Composable
+fun UserCard(user: User, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            painter = painterResource(id = user.imageRes),
+            contentDescription = user.name,
+            modifier = Modifier
+                .size(60.dp)
+                .clip(CircleShape),
+            contentScale = ContentScale.Crop
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+
+        Column {
+            Text(text = user.name, style = MaterialTheme.typography.titleLarge)
+            Text(text = user.bio, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+        }
+    }
+}
+
+
+@Composable
+fun UserListScreen() {
+    val repository = UserRepository()
+    val users = repository.getUsers()
+
+    var selectedUser by remember { mutableStateOf<User?>(null) }
+
+    if (selectedUser != null) {
+        ProfileScreen(user = selectedUser!!) {
+            selectedUser = null
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 35.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            item {
+                SectionHeader(text = stringResource(R.string.tarotClubMembers))
+            }
+
+            items(users) { user ->
+                UserCard(user = user) {
+                    selectedUser = user
+                }
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 fun ProfilePreview() {
     ProfileApplicationJCEditionTheme {
-        ProfileScreen()
+        ProfileScreen(
+            user = User(1, "Klein Moretti", "The Fool", R.drawable.klein_moretti),
+            onBack = {}
+        )
     }
 }
 

@@ -32,4 +32,6 @@
     <string name="logoutMessage">Are you sure you want to logout?</string>
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>
+    <string name="tarotClubMembers">Tarot Club Members</string>
+    <string name="backToMembers">Back to Members</string>
 </resources>
